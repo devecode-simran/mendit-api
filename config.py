@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -11,12 +12,24 @@ class Settings(BaseSettings):
     environment: str = "demo"
     database_url: str = "sqlite:///medidash.db"
     cors_origin_regex: str = r"https://[a-z0-9.-]+\.vercel\.app|http://(localhost|127\.0\.0\.1):\d+"
+    jwt_secret: str = "medidash-demo-secret-change-me"
+    jwt_expire_hours: int = 168
+    demo_password: str = "demo1234"
     order_seq_start: int = 1041
     eta_minutes: int = 18
     partner_name: str = "Arjun"
     partner_rating: float = 4.9
     partner_phone: str = "+91 90000 10420"
     pharmacy_name: str = "MediDash Partner Pharmacy"
+
+    @field_validator("database_url")
+    @classmethod
+    def normalize_database_url(cls, value: str) -> str:
+        if value.startswith("postgres://"):
+            return "postgresql+psycopg://" + value.removeprefix("postgres://")
+        if value.startswith("postgresql://") and "+psycopg" not in value:
+            return "postgresql+psycopg://" + value.removeprefix("postgresql://")
+        return value
 
 
 @lru_cache

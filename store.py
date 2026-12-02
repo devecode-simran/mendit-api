@@ -1,7 +1,17 @@
 from sqlalchemy import func, select
 from sqlalchemy.orm import joinedload
 
-from db.orm import Base, CategoryRow, CounterRow, MedicineRow, OrderRow, PrescriptionRow
+from db.migrate import ensure_columns
+from db.orm import (
+    AnalyticsEventRow,
+    Base,
+    CategoryRow,
+    CounterRow,
+    MedicineRow,
+    OrderRow,
+    PrescriptionRow,
+    UserRow,
+)
 from db.seed import _order_row, seed_if_empty
 from db.session import get_engine, session_scope
 from errors import AppError
@@ -13,6 +23,7 @@ class DatabaseStore:
     def init(self) -> None:
         engine = get_engine()
         Base.metadata.create_all(engine)
+        ensure_columns(engine)
         with session_scope() as session:
             seed_if_empty(session)
 
@@ -22,6 +33,41 @@ class DatabaseStore:
         Base.metadata.create_all(engine)
         with session_scope() as session:
             seed_if_empty(session)
+
+    def get_user(self, user_id: str) -> dict | None:
+        with session_scope() as session:
+            row = session.get(UserRow, user_id)
+            return row.to_public() if row else None
+
+    def get_user_by_email(self, email: str) -> dict | None:
+        with session_scope() as session:
+            row = session.scalars(select(UserRow).where(UserRow.email == email.lower())).first()
+            if not row:
+                return None
+            data = row.to_public()
+            data["password_hash"] = row.password_hash
+            return data
+
+    def create_user(self, payload: dict) -> dict:
+        with session_scope() as session:
+            row = UserRow(**payload)
+            session.add(row)
+            session.commit()
+            return row.to_public()
+
+    def next_user_seq(self) -> int:
+        with session_scope() as session:
+            counter = session.get(CounterRow, "user_seq")
+            if counter is None:
+                counter = CounterRow(name="user_seq", value=1000)
+                session.add(counter)
+            counter.value += 1
+            session.commit()
+            return counter.value
+
+    def user_count(self) -> int:
+        with session_scope() as session:
+            return int(session.scalar(select(func.count()).select_from(UserRow)) or 0)
 
     def list_medicines(self) -> list[dict]:
         with session_scope() as session:
@@ -72,11 +118,24 @@ class DatabaseStore:
             ).unique().one_or_none()
             return row.to_dict() if row else None
 
-    def list_orders(self) -> list[dict]:
+    def list_orders(self, user_id: str | None = None, admin: bool = False) -> list[dict]:
         with session_scope() as session:
-            rows = session.scalars(
-                select(OrderRow).options(joinedload(OrderRow.items)).order_by(OrderRow.created_at.desc())
-            ).unique().all()
+            stmt = select(OrderRow).options(joinedload(OrderRow.items)).order_by(OrderRow.created_at.desc())
+            if not admin:
+                stmt = stmt.where(OrderRow.user_id == user_id)
+            rows = session.scalars(stmt).unique().all()
+            return [row.to_dict() for row in rows]
+
+    def add_analytics_events(self, events: list[dict]) -> None:
+        if not events:
+            return
+        with session_scope() as session:
+            session.add_all([AnalyticsEventRow(**event) for event in events])
+            session.commit()
+
+    def list_analytics_events(self) -> list[dict]:
+        with session_scope() as session:
+            rows = session.scalars(select(AnalyticsEventRow).order_by(AnalyticsEventRow.created_at.asc())).all()
             return [row.to_dict() for row in rows]
 
     def add_prescription(self, rx: dict) -> None:

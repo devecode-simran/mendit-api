@@ -7,7 +7,7 @@ from pricing import quote
 from store import store
 
 
-def create_order(payload: OrderCreate) -> Order:
+def create_order(payload: OrderCreate, user_id: str | None = None) -> Order:
     if not payload.items:
         raise AppError("Cart is empty", 400)
 
@@ -41,6 +41,7 @@ def create_order(payload: OrderCreate) -> Order:
     order_id = store.next_order_id(datetime.now().strftime("%Y%m%d"))
     order = Order(
         id=order_id,
+        user_id=user_id,
         items=order_items,
         subtotal=round(subtotal, 2),
         delivery_fee=totals.delivery_fee,
@@ -57,12 +58,15 @@ def create_order(payload: OrderCreate) -> Order:
     return order
 
 
-def list_orders() -> list[dict]:
-    return store.list_orders()
+def list_orders(user: dict) -> list[dict]:
+    admin = user.get("role") == "admin"
+    return store.list_orders(user_id=user["id"], admin=admin)
 
 
-def get_order(order_id: str) -> dict:
+def get_order(order_id: str, user: dict) -> dict:
     order = store.get_order(order_id)
     if not order:
+        raise AppError("Order not found", 404)
+    if user.get("role") != "admin" and order.get("user_id") not in (None, user["id"]):
         raise AppError("Order not found", 404)
     return order

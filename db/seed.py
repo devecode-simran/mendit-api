@@ -1,15 +1,16 @@
-from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from config import settings
 from data import CATEGORIES, MEDICINES, SEED_ORDERS, SEED_PRESCRIPTIONS
-from db.orm import CategoryRow, CounterRow, MedicineRow, OrderItemRow, OrderRow, PrescriptionRow
+from db.orm import CategoryRow, CounterRow, MedicineRow, OrderItemRow, OrderRow, PrescriptionRow, UserRow
+from security import hash_password
 
 
 def _order_row(payload: dict) -> OrderRow:
     address = payload.get("address") or {}
     order = OrderRow(
         id=payload["id"],
+        user_id=payload.get("user_id"),
         subtotal=payload["subtotal"],
         delivery_fee=payload["delivery_fee"],
         discount=payload["discount"],
@@ -65,14 +66,15 @@ def _upsert_catalogue(session: Session) -> None:
 
 def seed_if_empty(session: Session) -> None:
     _upsert_catalogue(session)
+    _ensure_demo_users(session)
 
-    order_count = session.scalar(select(func.count()).select_from(OrderRow)) or 0
-    if order_count == 0:
-        session.add_all([_order_row(order) for order in SEED_ORDERS])
+    for order in SEED_ORDERS:
+        if session.get(OrderRow, order["id"]) is None:
+            session.add(_order_row({**order, "user_id": "user-aditi"}))
 
-    rx_count = session.scalar(select(func.count()).select_from(PrescriptionRow)) or 0
-    if rx_count == 0:
-        session.add_all([PrescriptionRow(**rx) for rx in SEED_PRESCRIPTIONS])
+    for rx in SEED_PRESCRIPTIONS:
+        if session.get(PrescriptionRow, rx["id"]) is None:
+            session.add(PrescriptionRow(**rx))
 
     counter = session.get(CounterRow, "order_seq")
     if counter is None:
@@ -84,4 +86,36 @@ def seed_if_empty(session: Session) -> None:
                 pass
         session.add(CounterRow(name="order_seq", value=max(settings.order_seq_start, seeded_max)))
 
+    if session.get(CounterRow, "user_seq") is None:
+        session.add(CounterRow(name="user_seq", value=1002))
+
     session.commit()
+
+
+def _ensure_demo_users(session: Session) -> None:
+    password_hash = hash_password(settings.demo_password)
+    demos = [
+        {
+            "id": "user-aditi",
+            "name": "Aditi Sharma",
+            "email": "aditi.sharma@email.com",
+            "phone": "+91 98450 22110",
+            "password_hash": password_hash,
+            "role": "customer",
+        },
+        {
+            "id": "user-admin",
+            "name": "MediDash Ops",
+            "email": "ops@medidash.demo",
+            "phone": "+91 90000 10420",
+            "password_hash": password_hash,
+            "role": "admin",
+        },
+    ]
+    for payload in demos:
+        existing = session.get(UserRow, payload["id"])
+        if existing is None:
+            session.add(UserRow(**payload))
+        else:
+            existing.password_hash = password_hash
+            existing.role = payload["role"]

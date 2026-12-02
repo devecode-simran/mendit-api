@@ -8,33 +8,41 @@ ALLOWED_TYPES = {"image/jpeg", "image/png", "image/jpg", "application/pdf"}
 ALLOWED_SUFFIXES = (".jpg", ".jpeg", ".png", ".pdf")
 
 
-def upload_prescription(payload: PrescriptionCreate) -> Prescription:
+def upload_prescription(payload: PrescriptionCreate, user_id: str | None = None) -> Prescription:
     ctype = payload.content_type.lower()
     filename = payload.filename.lower()
     if ctype not in ALLOWED_TYPES and not filename.endswith(ALLOWED_SUFFIXES):
         raise AppError("Only JPG, PNG or PDF files are accepted", 400)
 
-    rx = Prescription(
-        id=f"rx-{1000 + store.prescription_count() + 1}",
-        filename=payload.filename,
-        content_type=payload.content_type,
+    data = {
+        "id": f"rx-{1000 + store.prescription_count() + 1}",
+        "user_id": user_id,
+        "filename": payload.filename,
+        "content_type": payload.content_type,
+        "status": "uploaded",
+        "uploaded_at": datetime.now().isoformat(timespec="seconds"),
+    }
+    store.add_prescription(data)
+    return Prescription(
+        id=data["id"],
+        filename=data["filename"],
+        content_type=data["content_type"],
         status="uploaded",
-        uploaded_at=datetime.now().isoformat(timespec="seconds"),
+        uploaded_at=data["uploaded_at"],
     )
-    store.add_prescription(rx.model_dump())
-    return rx
 
 
-def request_doctor_callback() -> Prescription:
-    rx = Prescription(
-        id=f"rx-callback-{1000 + store.prescription_count() + 1}",
-        filename="Doctor callback requested",
-        content_type="application/json",
-        status="pending",
-        uploaded_at=datetime.now().isoformat(timespec="seconds"),
-    )
-    store.add_prescription(rx.model_dump())
-    return rx
+def request_doctor_callback(user_id: str | None = None) -> Prescription:
+    data = {
+        "id": f"rx-callback-{1000 + store.prescription_count() + 1}",
+        "user_id": user_id,
+        "filename": "Doctor callback requested",
+        "content_type": "application/json",
+        "status": "pending",
+        "uploaded_at": datetime.now().isoformat(timespec="seconds"),
+    }
+    store.add_prescription(data)
+    return Prescription(id=data["id"], filename=data["filename"], content_type=data["content_type"], status="pending", uploaded_at=data["uploaded_at"])
 
 
 def list_prescriptions() -> list[dict]:

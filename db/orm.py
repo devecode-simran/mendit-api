@@ -67,10 +67,31 @@ class CategoryRow(Base):
         }
 
 
+class UserRow(Base):
+    __tablename__ = "users"
+
+    id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    email: Mapped[str] = mapped_column(String(200), nullable=False, unique=True, index=True)
+    phone: Mapped[str] = mapped_column(String(32), nullable=False, default="")
+    password_hash: Mapped[str] = mapped_column(String(200), nullable=False)
+    role: Mapped[str] = mapped_column(String(20), nullable=False, default="customer", index=True)
+
+    def to_public(self) -> dict:
+        return {
+            "id": self.id,
+            "name": self.name,
+            "email": self.email,
+            "phone": self.phone,
+            "role": self.role,
+        }
+
+
 class OrderRow(Base):
     __tablename__ = "orders"
 
     id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    user_id: Mapped[str | None] = mapped_column(String(40), nullable=True, index=True)
     subtotal: Mapped[float] = mapped_column(Float, nullable=False)
     delivery_fee: Mapped[float] = mapped_column(Float, nullable=False)
     discount: Mapped[float] = mapped_column(Float, nullable=False)
@@ -94,6 +115,7 @@ class OrderRow(Base):
     def to_dict(self) -> dict:
         return {
             "id": self.id,
+            "user_id": self.user_id,
             "items": [item.to_dict() for item in self.items],
             "subtotal": self.subtotal,
             "delivery_fee": self.delivery_fee,
@@ -140,6 +162,7 @@ class PrescriptionRow(Base):
     __tablename__ = "prescriptions"
 
     id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    user_id: Mapped[str | None] = mapped_column(String(40), nullable=True, index=True)
     filename: Mapped[str] = mapped_column(String(255), nullable=False)
     content_type: Mapped[str] = mapped_column(String(80), nullable=False)
     status: Mapped[str] = mapped_column(String(20), nullable=False)
@@ -148,10 +171,30 @@ class PrescriptionRow(Base):
     def to_dict(self) -> dict:
         return {
             "id": self.id,
+            "user_id": self.user_id,
             "filename": self.filename,
             "content_type": self.content_type,
             "status": self.status,
             "uploaded_at": self.uploaded_at,
+        }
+
+
+class AnalyticsEventRow(Base):
+    __tablename__ = "analytics_events"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
+    user_id: Mapped[str | None] = mapped_column(String(40), nullable=True, index=True)
+    props: Mapped[str] = mapped_column(String(2000), nullable=False, default="{}")
+    created_at: Mapped[str] = mapped_column(String(40), nullable=False, index=True)
+
+    def to_dict(self) -> dict:
+        return {
+            "id": self.id,
+            "name": self.name,
+            "user_id": self.user_id,
+            "props": self.props,
+            "created_at": self.created_at,
         }
 
 

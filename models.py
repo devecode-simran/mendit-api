@@ -60,6 +60,7 @@ class OrderItem(BaseModel):
 
 class Order(BaseModel):
     id: str
+    user_id: Optional[str] = None
     items: list[OrderItem]
     subtotal: float
     delivery_fee: float
@@ -110,9 +111,68 @@ class AdminStats(BaseModel):
     revenue: float
     active_deliveries: int
     pending_prescriptions: int
+    customers: int = 0
+    weekly_volume: list[int] = Field(default_factory=lambda: [0, 0, 0, 0, 0, 0, 0])
+    delivered_share: float = 0
 
 
 class HealthResponse(BaseModel):
     status: str
     app: str
     version: str
+    database: str = "ok"
+
+
+class UserPublic(BaseModel):
+    id: str
+    name: str
+    email: str
+    phone: str = ""
+    role: str
+
+
+class RegisterRequest(BaseModel):
+    name: str
+    email: str
+    password: str
+    phone: str = ""
+
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+
+class AuthResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: UserPublic
+
+
+class AnalyticsEventIn(BaseModel):
+    name: str
+    props: Optional[dict] = None
+    created_at: Optional[str] = None
+
+
+class AnalyticsBatch(BaseModel):
+    events: list[AnalyticsEventIn]
+
+
+class ProductMetrics(BaseModel):
+    adds: int
+    checkouts: int
+    purchases: int
+    cart_conversion: float
+    checkout_conversion: float
+    rx_opens: int
+    rx_completed: int
+    rx_abandon: int
+    rx_dropoff: float
+    aov: float
+    gmv: float
+    fd_nudges: int
+    fd_unlocks: int
+    fd_uplift: float
+    fd_share: float
+    event_count: int
