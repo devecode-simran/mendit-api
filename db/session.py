@@ -22,7 +22,8 @@ def get_engine() -> Engine:
         kwargs: dict = {"future": True}
         if _sqlite_url(url):
             kwargs["connect_args"] = {"check_same_thread": False}
-        if os.environ.get("VERCEL") or _sqlite_url(url):
+        # Neon pooler + Vercel: no persistent SQLAlchemy pool.
+        if os.environ.get("VERCEL") or _sqlite_url(url) or "neon.tech" in url:
             kwargs["poolclass"] = NullPool
         _engine = create_engine(url, **kwargs)
 

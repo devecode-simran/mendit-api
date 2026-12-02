@@ -1,4 +1,5 @@
 import os
+import re
 from functools import lru_cache
 
 from pydantic import Field, field_validator
@@ -34,9 +35,14 @@ class Settings(BaseSettings):
     @classmethod
     def normalize_database_url(cls, value: str) -> str:
         if value.startswith("postgres://"):
-            return "postgresql+psycopg://" + value.removeprefix("postgres://")
-        if value.startswith("postgresql://") and "+psycopg" not in value:
-            return "postgresql+psycopg://" + value.removeprefix("postgresql://")
+            value = "postgresql+psycopg://" + value.removeprefix("postgres://")
+        elif value.startswith("postgresql://") and "+psycopg" not in value:
+            value = "postgresql+psycopg://" + value.removeprefix("postgresql://")
+        # Neon serverless: use the pooled (pgbouncer) host from Vercel.
+        if "neon.tech" in value and "-pooler" not in value:
+            value = re.sub(r"@(ep-[^.]+)\.", r"@\1-pooler.", value, count=1, flags=re.I)
+        if "neon.tech" in value and "sslmode=" not in value:
+            value += ("&" if "?" in value else "?") + "sslmode=require"
         return value
 
 

@@ -28,13 +28,29 @@ pytest -q
 
 ## Database
 
-The API **is** connected to a database through SQLAlchemy. Locally that is a SQLite file (`medidash.db`) created on first boot and seeded with the demo catalogue.
+**Production uses [Neon](https://neon.tech) serverless Postgres** (free tier: 0.5 GB, scale-to-zero). Locally the API still uses SQLite so `pytest` and `uvicorn` work offline.
 
-- Local / Docker: `sqlite:///medidash.db` (a file on disk — not visible to recruiters)
-- Production: set `DATABASE_URL` to a hosted Postgres URL, e.g. Neon / Supabase  
-  `postgresql+psycopg://user:pass@host/db`
+On first boot SQLAlchemy creates and seeds:
 
-On **Vercel** the API uses SQLite under `/tmp` and **re-seeds** medicines, users, addresses, orders, payments, prescriptions, and analytics on each cold start. That is enough for the live demo. For durable data, set `DATABASE_URL` to Postgres (Render blueprint in `render.yaml`).
+`users` · `addresses` · `medicines` · `categories` · `prescriptions` · `orders` · `order_items` · `payments` · `analytics_events` · `counters`
+
+### Neon (recommended for vercel.app)
+
+1. Open [console.neon.tech](https://console.neon.tech) → **New project** → name `mendit`
+2. Copy the **pooled** connection string
+3. On the **mendit-api** Vercel project: Settings → Environment Variables → `DATABASE_URL` = that string
+4. Redeploy `mendit-api`, then the frontend
+
+The API rewrites Neon URLs to `postgresql+psycopg://…-pooler…?sslmode=require` automatically.
+
+Locally you can point at the same DB:
+
+```bash
+# backend/.env (gitignored)
+DATABASE_URL=postgresql://USER:PASSWORD@ep-xxxx-pooler.REGION.aws.neon.tech/neondb?sslmode=require
+```
+
+Without `DATABASE_URL` on Vercel, the function falls back to `/tmp` SQLite (data resets on cold start).
 
 ### Render
 
