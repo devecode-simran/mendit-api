@@ -1,7 +1,15 @@
+import os
 from functools import lru_cache
 
-from pydantic import field_validator
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def _default_database_url() -> str:
+    if os.environ.get("VERCEL"):
+        # Vercel’s filesystem is read-only except /tmp. Seed runs on each cold start.
+        return "sqlite:////tmp/medidash.db"
+    return "sqlite:///medidash.db"
 
 
 class Settings(BaseSettings):
@@ -10,7 +18,7 @@ class Settings(BaseSettings):
     app_name: str = "MediDash API"
     app_version: str = "1.0.0"
     environment: str = "demo"
-    database_url: str = "sqlite:///medidash.db"
+    database_url: str = Field(default_factory=_default_database_url)
     cors_origin_regex: str = r"https://[a-z0-9.-]+\.vercel\.app|http://(localhost|127\.0\.0\.1):\d+"
     jwt_secret: str = "medidash-demo-secret-change-me"
     jwt_expire_hours: int = 168

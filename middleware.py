@@ -6,11 +6,14 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import Response
 
+from store import store
+
 logger = logging.getLogger("medidash.http")
 
 
 class RequestLogMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next) -> Response:
+        store.ensure_ready()
         request_id = request.headers.get("x-request-id") or uuid4().hex[:8]
         started = time.perf_counter()
         response = await call_next(request)

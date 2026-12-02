@@ -702,6 +702,58 @@ SEED_ORDERS: list[dict] = [
     },
 ]
 
+SEED_ADDRESSES: list[dict] = [
+    {
+        "id": "addr-aditi-home",
+        "user_id": "user-aditi",
+        "label": "Home",
+        "line": "12th Main, Indiranagar",
+        "city": "Bengaluru",
+        "pincode": "560038",
+        "is_default": True,
+    },
+    {
+        "id": "addr-aditi-office",
+        "user_id": "user-aditi",
+        "label": "Office",
+        "line": "Koramangala 4th Block",
+        "city": "Bengaluru",
+        "pincode": "560034",
+        "is_default": False,
+    },
+    {
+        "id": "addr-aditi-hsr",
+        "user_id": "user-aditi",
+        "label": "HSR",
+        "line": "27th Main, HSR Layout",
+        "city": "Bengaluru",
+        "pincode": "560102",
+        "is_default": False,
+    },
+    {
+        "id": "addr-aditi-wf",
+        "user_id": "user-aditi",
+        "label": "Whitefield",
+        "line": "ITPL Main Road, Whitefield",
+        "city": "Bengaluru",
+        "pincode": "560066",
+        "is_default": False,
+    },
+]
+
+SEED_ANALYTICS: list[dict] = [
+    {"name": "add_to_cart", "user_id": "user-aditi", "props": "{}", "created_at": "2026-12-01T18:40:00"},
+    {"name": "add_to_cart", "user_id": "user-aditi", "props": "{}", "created_at": "2026-12-01T18:41:00"},
+    {"name": "begin_checkout", "user_id": "user-aditi", "props": "{}", "created_at": "2026-12-01T18:50:00"},
+    {"name": "purchase", "user_id": "user-aditi", "props": '{"total": 527, "freeDelivery": true}', "created_at": "2026-12-01T19:05:00"},
+    {"name": "fd_unlock", "user_id": "user-aditi", "props": '{"extra": 28}', "created_at": "2026-12-01T18:48:00"},
+    {"name": "rx_modal_open", "user_id": "user-aditi", "props": "{}", "created_at": "2026-12-02T18:30:00"},
+    {"name": "rx_completed", "user_id": "user-aditi", "props": "{}", "created_at": "2026-12-02T18:36:00"},
+    {"name": "add_to_cart", "user_id": "user-aditi", "props": "{}", "created_at": "2026-12-02T18:32:00"},
+    {"name": "begin_checkout", "user_id": "user-aditi", "props": "{}", "created_at": "2026-12-02T18:38:00"},
+    {"name": "purchase", "user_id": "user-aditi", "props": '{"total": 94, "freeDelivery": false}', "created_at": "2026-12-02T18:40:00"},
+]
+
 SEED_PRESCRIPTIONS: list[dict] = [
     {
         "id": "rx-1001",

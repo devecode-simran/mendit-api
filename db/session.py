@@ -1,6 +1,9 @@
+import os
+
 from sqlalchemy import create_engine, event
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import NullPool
 
 from config import settings
 
@@ -19,6 +22,8 @@ def get_engine() -> Engine:
         kwargs: dict = {"future": True}
         if _sqlite_url(url):
             kwargs["connect_args"] = {"check_same_thread": False}
+        if os.environ.get("VERCEL") or _sqlite_url(url):
+            kwargs["poolclass"] = NullPool
         _engine = create_engine(url, **kwargs)
 
         if _sqlite_url(url):

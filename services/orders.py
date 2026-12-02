@@ -55,7 +55,8 @@ def create_order(payload: OrderCreate, user_id: str | None = None) -> Order:
         prescription_id=payload.prescription_id,
     )
     store.add_order(order.model_dump())
-    return order
+    saved = store.get_order(order_id)
+    return Order(**saved) if saved else order
 
 
 def list_orders(user: dict) -> list[dict]:

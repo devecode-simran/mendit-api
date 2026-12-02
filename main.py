@@ -50,6 +50,11 @@ def create_app() -> FastAPI:
         return JSONResponse({"detail": exc.message}, status_code=exc.status_code)
 
     register_routers(application)
+
+    @application.get("/")
+    def root() -> dict:
+        return {"app": "MediDash API", "health": "/api/health", "docs": "/docs"}
+
     return application
 
 

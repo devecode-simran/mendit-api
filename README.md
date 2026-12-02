@@ -34,7 +34,7 @@ The API **is** connected to a database through SQLAlchemy. Locally that is a SQL
 - Production: set `DATABASE_URL` to a hosted Postgres URL, e.g. Neon / Supabase  
   `postgresql+psycopg://user:pass@host/db`
 
-SQLite will not persist on Vercel serverless. Host this API on **Render** (see `render.yaml`) or Railway with a Postgres `DATABASE_URL`, then set `VITE_API_URL` on the Vercel frontend.
+On **Vercel** the API uses SQLite under `/tmp` and **re-seeds** medicines, users, addresses, orders, payments, prescriptions, and analytics on each cold start. That is enough for the live demo. For durable data, set `DATABASE_URL` to Postgres (Render blueprint in `render.yaml`).
 
 ### Render
 

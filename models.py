@@ -37,6 +37,23 @@ class Address(BaseModel):
     pincode: str = "560038"
 
 
+class SavedAddress(Address):
+    id: str
+    user_id: str
+    is_default: bool = False
+
+
+class Payment(BaseModel):
+    id: str
+    order_id: str
+    user_id: Optional[str] = None
+    method: str
+    status: str
+    amount: float
+    reference: str
+    created_at: str
+
+
 class CartItemIn(BaseModel):
     medicine_id: str
     quantity: int = Field(ge=1, le=5)
@@ -72,6 +89,7 @@ class Order(BaseModel):
     created_at: str
     eta_minutes: int
     prescription_id: Optional[str] = None
+    payment: Optional[Payment] = None
 
 
 class TrackingStep(BaseModel):

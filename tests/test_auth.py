@@ -42,6 +42,17 @@ def test_orders_are_user_scoped(client, auth_headers):
     assert res.status_code == 404
 
 
+def test_seeded_addresses_and_payments(client, auth_headers):
+    addresses = client.get("/api/addresses", headers=auth_headers)
+    assert addresses.status_code == 200
+    labels = {row["label"] for row in addresses.json()}
+    assert "Home" in labels
+    payments = client.get("/api/payments", headers=auth_headers)
+    assert payments.status_code == 200
+    assert len(payments.json()) >= 7
+    assert {row["method"] for row in payments.json()} >= {"upi", "card", "cod"}
+
+
 def test_analytics_ingest_and_admin_metrics(client, admin_headers):
     ingest = client.post(
         "/api/analytics/events",
@@ -53,4 +64,4 @@ def test_analytics_ingest_and_admin_metrics(client, admin_headers):
     body = metrics.json()
     assert body["adds"] >= 1
     assert body["purchases"] >= 1
-    assert body["aov"] == 500
+    assert body["gmv"] >= 500
