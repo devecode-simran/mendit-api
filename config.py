@@ -10,7 +10,7 @@ class Settings(BaseSettings):
     app_version: str = "1.0.0"
     environment: str = "demo"
     database_url: str = "sqlite:///medidash.db"
-    cors_origin_regex: str = r"http://(localhost|127\.0\.0\.1):\d+"
+    cors_origin_regex: str = r"https://[a-z0-9.-]+\.vercel\.app|http://(localhost|127\.0\.0\.1):\d+"
     order_seq_start: int = 1041
     eta_minutes: int = 18
     partner_name: str = "Arjun"
